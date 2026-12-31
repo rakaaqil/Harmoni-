@@ -44,39 +44,38 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyACAmBr4EACOSkvvzd9CjaRAXH4yo9DazQ',
-    appId: '1:563006810168:web:69e2a5a0b46fecd2aa1ecd',
-    messagingSenderId: '563006810168',
-    projectId: 'harmoni-d08bf',
-    authDomain: 'harmoni-d08bf.firebaseapp.com',
-    storageBucket: 'harmoni-d08bf.firebasestorage.app',
-    measurementId: 'G-4EBZ2YPJ48',
+    apiKey: 'AIzaSyAEP504X3Uwhslpjh4RKauvVMphM_ixpp4',
+    appId: '1:1082925509312:web:e5c5cf93f39082a1505b25',
+    messagingSenderId: '1082925509312',
+    projectId: 'harmoni-2661e',
+    authDomain: 'harmoni-2661e.firebaseapp.com',
+    storageBucket: 'harmoni-2661e.firebasestorage.app',
+    measurementId: 'G-CKC1ZDDGVW',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDzYknnzfpItknbk2-ddiVKS6J5kMMS5mk',
-    appId: '1:563006810168:android:cdb7edfdaa8446daaa1ecd',
-    messagingSenderId: '563006810168',
-    projectId: 'harmoni-d08bf',
-    storageBucket: 'harmoni-d08bf.firebasestorage.app',
+    apiKey: 'AIzaSyAF8DkPUNorKNAAZQCTVHV0Mfxa79H4F5g',
+    appId: '1:1082925509312:android:00bb9648a30c4245505b25',
+    messagingSenderId: '1082925509312',
+    projectId: 'harmoni-2661e',
+    storageBucket: 'harmoni-2661e.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBipAFOnSh7q1uYpF0UVngd_6cDAhlYywA',
-    appId: '1:563006810168:ios:58849b449509d70daa1ecd',
-    messagingSenderId: '563006810168',
-    projectId: 'harmoni-d08bf',
-    storageBucket: 'harmoni-d08bf.firebasestorage.app',
-    iosBundleId: 'com.example.appBagus',
+    apiKey: 'AIzaSyAjJQcNVl-aKjWiUZrxhwswMB84qndv99Q',
+    appId: '1:1082925509312:ios:e5c1e08a35e2b977505b25',
+    messagingSenderId: '1082925509312',
+    projectId: 'harmoni-2661e',
+    storageBucket: 'harmoni-2661e.firebasestorage.app',
+    iosBundleId: 'com.example.harmoni',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyACAmBr4EACOSkvvzd9CjaRAXH4yo9DazQ',
-    appId: '1:563006810168:web:cf4e69ae49dd16f1aa1ecd',
-    messagingSenderId: '563006810168',
-    projectId: 'harmoni-d08bf',
-    authDomain: 'harmoni-d08bf.firebaseapp.com',
-    storageBucket: 'harmoni-d08bf.firebasestorage.app',
-    measurementId: 'G-9G2ZK5EM0T',
+    apiKey: 'AIzaSyAEP504X3Uwhslpjh4RKauvVMphM_ixpp4',
+    appId: '1:1082925509312:web:76d4c5081431b972505b25',
+    messagingSenderId: '1082925509312',
+    projectId: 'harmoni-2661e',
+    authDomain: 'harmoni-2661e.firebaseapp.com',
+    storageBucket: 'harmoni-2661e.firebasestorage.app',
+    measurementId: 'G-K7NXJ8NCWS',
   );
 }

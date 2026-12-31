@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function userProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function activeUser() { return signedIn() && userProfile().status == 'aktif'; }
+    function isAdmin() { return activeUser() && userProfile().role == 'super_admin'; }
+
+    match /users/{userId} {
+      allow read: if activeUser() && (userId == request.auth.uid || isAdmin());
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /reports/{reportId} {
+      allow read: if activeUser();
+      allow create: if activeUser()
+        && userProfile().role == 'staff_divisi'
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.authorEmail == request.auth.token.email
+        && request.resource.data.division == userProfile().division
+        && request.resource.data.status == 'Belum Ditinjau';
+      allow update: if activeUser() && (
+        isAdmin()
+        || (userProfile().role == 'staff_divisi'
+          && resource.data.authorUid == request.auth.uid
+          && resource.data.status == 'Ditolak'
+          && request.resource.data.status == 'Belum Ditinjau'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'fileName', 'fileUrl', 'storagePath', 'reportMonth', 'reportYear',
+            'periodKey', 'status', 'updateCount', 'updatedAt', 'parsedSheets',
+            'extractedMetrics'
+          ]))
+        || (userProfile().role == 'kepala_divisi'
+          && resource.data.division == userProfile().division
+          && resource.data.status == 'Belum Ditinjau'
+          && request.resource.data.status in ['Dikonfirmasi', 'Ditolak']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'confirmedAt', 'confirmedBy', 'confirmedNote',
+            'rejectedAt', 'rejectedBy', 'rejectionNote'
+          ]))
+        || (userProfile().role == 'kepala_rs'
+          && resource.data.status == 'Dikonfirmasi'
+          && request.resource.data.status in ['Diterima', 'Ditolak']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'approvedAt', 'approvedBy', 'approvedNote',
+            'rejectedAt', 'rejectedBy', 'rejectionNote'
+          ]))
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /app_settings/{settingId} {
+      allow read: if activeUser() && settingId == 'kepala_rs';
+      allow write: if isAdmin() && settingId == 'kepala_rs';
+    }
+
+    match /chart_aggregates/{aggregateId} {
+      allow read: if activeUser();
+      allow write: if false;
+    }
+  }
+}
