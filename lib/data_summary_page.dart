@@ -1,19 +1,31 @@
+/// Halaman Data Summary Page (IMP-15 / IMP-22).
+/// Menampilkan seluruh chart ringkasan 5 bulan terakhir sesuai divisi terpilih,
+/// dengan kontrol sidebar divisi dan dropdown periode tahun/bulan.
+
 import 'package:flutter/material.dart';
 
+import 'chart_source_reports_page.dart';
 import 'constants/app_colors.dart';
-import 'tinjau_laporan_page.dart';
+import 'constants/division_charts.dart';
+import 'data/report_store.dart';
+import 'models/user_profile.dart';
+import 'widgets/chart_card.dart';
 import 'widgets/division_sidebar.dart';
-import 'widgets/review_bar.dart';
+import 'widgets/filter_popups.dart';
 
-/// Static staff summary matched to 440x956 reference.
+/// Halaman Ringkasan Data yang menampilkan seluruh chart sesuai divisi terpilih.
 class DataSummaryPage extends StatefulWidget {
   final bool isReviewer;
   final bool isKepalaRs;
+  final String initialDivision;
+  final UserProfile? profile;
 
   const DataSummaryPage({
     super.key,
     this.isReviewer = false,
     this.isKepalaRs = false,
+    this.initialDivision = 'Divisi Apotek',
+    this.profile,
   });
 
   @override
@@ -21,589 +33,275 @@ class DataSummaryPage extends StatefulWidget {
 }
 
 class _DataSummaryPageState extends State<DataSummaryPage> {
-  int _selectedYear = 2026;
-  int _selectedMonth = 12;
-  String _selectedDivision = 'Divisi Apotek';
-  bool _showDatePopup = false;
+  late int _selectedYear;
+  late int _selectedMonth;
+  late String _selectedDivision;
   bool _showDivisionSidebar = false;
+  final GlobalKey _dateAnchorKey = GlobalKey();
 
-  static const _divisions = kHospitalDivisions;
+  bool get _canChangeDivision => true;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _selectedYear = now.year;
+    _selectedMonth = now.month;
+    _selectedDivision = widget.initialDivision.startsWith('Divisi ')
+        ? widget.initialDivision
+        : 'Divisi ${widget.initialDivision}';
+  }
+
+  String get _cleanDivision =>
+      _selectedDivision.replaceFirst(RegExp(r'^Divisi\s+'), '').trim();
 
   String get _formattedDate =>
       '$_selectedYear,${_selectedMonth.toString().padLeft(2, '0')}';
 
-  void _prevMonth() {
-    setState(() {
-      if (_selectedMonth == 1) {
-        _selectedMonth = 12;
-        _selectedYear--;
-      } else {
-        _selectedMonth--;
-      }
-    });
-  }
-
-  void _nextMonth() {
-    setState(() {
-      if (_selectedMonth == 12) {
-        _selectedMonth = 1;
-        _selectedYear++;
-      } else {
-        _selectedMonth++;
-      }
-    });
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(_selectedYear, _selectedMonth, 1),
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2030),
+  Future<void> _openYearMonthPopup() async {
+    final result = await showYearMonthDropdownPopup(
+      context,
+      initialYear: _selectedYear,
+      initialMonth: _selectedMonth,
+      anchorKey: _dateAnchorKey,
     );
-    if (picked != null) {
+    if (result != null && mounted) {
       setState(() {
-        _selectedYear = picked.year;
-        _selectedMonth = picked.month;
+        _selectedYear = result.year;
+        _selectedMonth = result.month;
       });
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
-    body: SafeArea(
-      bottom: false,
-      child: Column(
+  Widget build(BuildContext context) {
+    final charts = DivisionCharts.byDivision(_cleanDivision);
+
+    return Scaffold(
+      backgroundColor: AppColors.bgGray,
+      body: Column(
         children: [
-          _SummaryHeader(onBack: () => Navigator.pop(context)),
+          _buildHeader(),
           Expanded(
             child: Stack(
               children: [
-                ColoredBox(
-                  color: AppColors.bgGray,
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 11),
-                      _SummaryFilter(
-                        division: _selectedDivision,
-                        dateText: _formattedDate,
-                        onDivisionTap: () => setState(() {
-                          _showDatePopup = false;
-                          _showDivisionSidebar = !_showDivisionSidebar;
+                AnimatedBuilder(
+                  animation: ReportStore.instance,
+                  builder: (context, _) {
+                    return ListView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 74, 16, 32),
+                      children: [
+                        ...charts.map((chart) {
+                          final data = ReportStore.instance.getChartData(
+                            chart.id,
+                            endYear: _selectedYear,
+                            endMonth: _selectedMonth,
+                          );
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 18),
+                            child: Column(
+                              children: [
+                                Text(
+                                  chart.title,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.black,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                ChartCard(
+                                  title: '${chart.title} (5 Bulan Terakhir)',
+                                  data: data,
+                                  onTap: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => ChartSourceReportsPage(
+                                        chartDef: chart,
+                                        year: _selectedYear,
+                                        month: _selectedMonth,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
                         }),
-                        onDateTap: () => setState(() {
-                          _showDivisionSidebar = false;
-                          _showDatePopup = !_showDatePopup;
-                        }),
-                      ),
-                      const SizedBox(height: 17),
-                      Expanded(
-                        child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 23),
-                          itemCount: 5,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 27),
-                          itemBuilder: (_, _) => const _UsageChartCard(),
-                        ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    );
+                  },
                 ),
-                if (_showDatePopup) ...[
+                // Floating control bar (fixed below header)
+                Positioned(
+                  top: 12,
+                  left: 16,
+                  right: 16,
+                  child: _buildFloatingControlBar(),
+                ),
+                // Sidebar divisi di bawah header (tidak menutupi header)
+                if (_canChangeDivision && _showDivisionSidebar) ...[
                   Positioned.fill(
                     child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => setState(() => _showDatePopup = false),
-                    ),
-                  ),
-                  Positioned(
-                    top: 60,
-                    right: 17,
-                    child: _DateNavPopup(
-                      dateText: _formattedDate,
-                      onPrev: _prevMonth,
-                      onNext: _nextMonth,
-                      onCalendar: _pickDate,
-                    ),
-                  ),
-                ],
-                if (_showDivisionSidebar) ...[
-                  Positioned.fill(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
                       onTap: () => setState(() => _showDivisionSidebar = false),
+                      child: Container(color: Colors.black26),
                     ),
                   ),
-                  Positioned(
-                    top: 0,
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
                     left: 0,
+                    top: 0,
                     bottom: 0,
                     child: DivisionSidebar(
-                      divisions: _divisions,
                       selectedDivision: _selectedDivision,
-                      keyPrefix: 'division',
-                      onSelect: (division) => setState(() {
-                        _selectedDivision = division;
-                        _showDivisionSidebar = false;
-                      }),
+                      keyPrefix: 'summary-div',
+                      onSelect: (div) {
+                        setState(() {
+                          _selectedDivision = div;
+                          _showDivisionSidebar = false;
+                        });
+                      },
                     ),
                   ),
                 ],
               ],
             ),
           ),
-          if (widget.isReviewer)
-            ColoredBox(
-              color: AppColors.bgGray,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: ReviewBar(
-                  buttonKey: const ValueKey('tinjau-laporan-masuk'),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          TinjauLaporanPage(isKepalaRs: widget.isKepalaRs),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.tealDark, AppColors.teal],
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          child: Row(
+            children: [
+              Material(
+                color: const Color(0xFFDCDCDC),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.pop(context),
+                  child: const SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: Icon(
+                      Icons.chevron_left_rounded,
+                      size: 26,
+                      color: AppColors.black,
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _SummaryHeader extends StatelessWidget {
-  final VoidCallback onBack;
-  const _SummaryHeader({required this.onBack});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    height: 66,
-    color: Colors.white,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        Positioned(
-          left: 30,
-          child: InkResponse(
-            onTap: onBack,
-            radius: 22,
-            child: Container(
-              width: 41,
-              height: 41,
-              decoration: const BoxDecoration(
-                color: Color(0xFFD9D9D9),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.chevron_left_rounded,
-                size: 24,
-                color: Color(0xFF1A1A1A),
-              ),
-            ),
-          ),
-        ),
-        const Text(
-          'Ringkasan Data',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            height: 1,
-            letterSpacing: -0.4,
-            color: Colors.black,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _SummaryFilter extends StatelessWidget {
-  final String division;
-  final String dateText;
-  final VoidCallback onDivisionTap;
-  final VoidCallback onDateTap;
-
-  const _SummaryFilter({
-    required this.division,
-    required this.dateText,
-    required this.onDivisionTap,
-    required this.onDateTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 45,
-    margin: const EdgeInsets.symmetric(horizontal: 17),
-    padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(23),
-      border: Border.all(color: const Color(0xFFE3E3E3), width: 1),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x26000000),
-          blurRadius: 8,
-          offset: Offset(0, 3),
-        ),
-      ],
-    ),
-    child: Row(
-      children: [
-        GestureDetector(
-          key: const ValueKey('division-sidebar-toggle'),
-          onTap: onDivisionTap,
-          child: Container(
-            width: 37,
-            height: 37,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x33000000),
-                  blurRadius: 5,
-                  offset: Offset(0, 1),
+              const Expanded(
+                child: Text(
+                  'Ringkasan Data',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.white,
+                  ),
                 ),
-              ],
-            ),
-            child: const Icon(
-              Icons.chevron_right_rounded,
-              size: 26,
-              color: Color(0xFF1A1A1A),
-            ),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            division,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.4,
-              color: Colors.black,
-            ),
-          ),
-        ),
-        GestureDetector(
-          onTap: onDateTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFD9D9D9), width: 1),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x1F000000),
-                  blurRadius: 4,
-                  offset: Offset(0, 1),
-                ),
-              ],
-            ),
-            child: Text(
-              dateText,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
-                color: Colors.black,
               ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _DateNavPopup extends StatelessWidget {
-  final String dateText;
-  final VoidCallback onPrev;
-  final VoidCallback onNext;
-  final VoidCallback onCalendar;
-  const _DateNavPopup({
-    required this.dateText,
-    required this.onPrev,
-    required this.onNext,
-    required this.onCalendar,
-  });
-
-  Widget _roundButton(
-    IconData icon,
-    double iconSize,
-    VoidCallback onTap, {
-    Key? key,
-  }) => GestureDetector(
-    key: key,
-    onTap: onTap,
-    child: Container(
-      width: 32,
-      height: 32,
-      decoration: const BoxDecoration(
-        color: Color(0xFFD9D9D9),
-        shape: BoxShape.circle,
-      ),
-      child: Icon(icon, size: iconSize, color: const Color(0xFF1A1A1A)),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: const Color(0xFFE8E8E8), width: 1),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x33000000),
-          blurRadius: 10,
-          offset: Offset(0, 4),
-        ),
-      ],
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _roundButton(
-          Icons.chevron_left_rounded,
-          20,
-          onPrev,
-          key: const ValueKey('date-popup-prev'),
-        ),
-        const SizedBox(width: 6),
-        Container(
-          height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: const Color(0xFFD9D9D9),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Text(
-            dateText,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1A1A1A),
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        _roundButton(
-          Icons.chevron_right_rounded,
-          20,
-          onNext,
-          key: const ValueKey('date-popup-next'),
-        ),
-        const SizedBox(width: 6),
-        _roundButton(
-          Icons.calendar_today_outlined,
-          17,
-          onCalendar,
-          key: const ValueKey('date-popup-calendar'),
-        ),
-      ],
-    ),
-  );
-}
-
-class _UsageChartCard extends StatelessWidget {
-  const _UsageChartCard();
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
-        'Data Penggunaan Obat',
-        textAlign: TextAlign.center,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-          color: Colors.black,
-          height: 1,
-          letterSpacing: -0.3,
-        ),
-      ),
-      const SizedBox(height: 14),
-      Container(
-        height: 260,
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x33000000),
-              blurRadius: 12,
-              offset: Offset(0, 5),
-            ),
-          ],
-        ),
-        child: const Column(
-          children: [
-            Expanded(
-              child: CustomPaint(
-                size: Size.infinite,
-                painter: _DashboardChartPainter(),
-              ),
-            ),
-            SizedBox(height: 6),
-            _DashboardChartLegend(),
-          ],
-        ),
-      ),
-    ],
-  );
-}
-
-class _DashboardChartPainter extends CustomPainter {
-  const _DashboardChartPainter();
-  static const _colors = [
-    Color(0xff6968ff),
-    Color(0xff41bfaa),
-    Color(0xffff7d79),
-    Color(0xff29b9dc),
-    Color(0xffffa13d),
-  ];
-  static const _points = [
-    [12, 50, 0, 65, 41],
-    [92, 60, 95, 36, 10],
-    [72, 60, 38, 0, 60],
-    [75, 14, 80, 37, 47],
-    [84, 92, 82, 68, 37],
-  ];
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final plot = Rect.fromLTWH(32, 4, size.width - 40, size.height - 26);
-    final line = Paint()
-      ..color = const Color(0xffd5d5d5)
-      ..strokeWidth = 1;
-    for (var i = 0; i <= 5; i++) {
-      final y = plot.top + plot.height * i / 5;
-      canvas.drawLine(Offset(plot.left, y), Offset(plot.right, y), line);
-      if (i < 5) {
-        canvas.drawLine(
-          Offset(plot.left + plot.width * i / 4, plot.top),
-          Offset(plot.left + plot.width * i / 4, plot.bottom),
-          line,
-        );
-      }
-      final value = TextPainter(
-        text: TextSpan(
-          text: '${100 - i * 20}',
-          style: const TextStyle(fontSize: 9, color: Color(0xff555555)),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      value.paint(canvas, Offset(3, y - 5));
-    }
-    for (var series = 0; series < _points.length; series++) {
-      final path = Path();
-      for (var i = 0; i < 5; i++) {
-        final point = Offset(
-          plot.left + plot.width * i / 4,
-          plot.bottom - plot.height * _points[series][i] / 100,
-        );
-        if (i == 0) {
-          path.moveTo(point.dx, point.dy);
-        } else {
-          path.lineTo(point.dx, point.dy);
-        }
-      }
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = _colors[series]
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.8,
-      );
-      for (var i = 0; i < 5; i++) {
-        final point = Offset(
-          plot.left + plot.width * i / 4,
-          plot.bottom - plot.height * _points[series][i] / 100,
-        );
-        canvas.drawCircle(point, 3.1, Paint()..color = Colors.white);
-        canvas.drawCircle(
-          point,
-          3.1,
-          Paint()
-            ..color = _colors[series]
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.1,
-        );
-      }
-    }
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May'];
-    for (var i = 0; i < months.length; i++) {
-      final text = TextPainter(
-        text: TextSpan(
-          text: months[i],
-          style: const TextStyle(fontSize: 10, color: Color(0xff555555)),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      text.paint(
-        canvas,
-        Offset(
-          plot.left + plot.width * i / 4 - text.width / 2,
-          plot.bottom + 8,
-        ),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _DashboardChartLegend extends StatelessWidget {
-  const _DashboardChartLegend();
-
-  @override
-  Widget build(BuildContext context) {
-    const labels = [
-      'Paracetamol',
-      'Amoxicillin',
-      'Omeprazole',
-      'Cetirizine',
-      'RingerLaktat',
-    ];
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: List.generate(
-          labels.length,
-          (i) => Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 11,
-                height: 1.5,
-                color: _DashboardChartPainter._colors[i],
-              ),
-              const SizedBox(width: 2),
-              Text(
-                labels[i],
-                style: const TextStyle(fontSize: 6.8, color: Color(0xff4a4a4a)),
-              ),
+              const SizedBox(width: 38),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildFloatingControlBar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x26000000),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          if (_canChangeDivision) ...[
+            Material(
+              color: const Color(0xFFE6E6E6),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => setState(() => _showDivisionSidebar = true),
+                child: const SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    size: 24,
+                    color: AppColors.black,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Text(
+              'Ringkasan Data $_selectedDivision',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppColors.black,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Material(
+            key: _dateAnchorKey,
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(20),
+            elevation: 2,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: _openYearMonthPopup,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                child: Text(
+                  _formattedDate,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.black,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
