@@ -1,4 +1,7 @@
+/// Bar aksi bawah mengambang khusus Staff (Input Laporan & Laporan Saya).
+
 import 'package:flutter/material.dart';
+
 import '../constants/app_colors.dart';
 
 class FloatingActionBar extends StatelessWidget {
@@ -16,114 +19,73 @@ class FloatingActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
-      child: Row(
-        children: [
-          // Main Button Capsule (Input Laporan & Laporan Saya)
-          Expanded(
-            child: Container(
-              height: 60,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: AppColors.borderGray, width: 2),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x26000000),
-                    blurRadius: 8,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _InnerStadiumButton(
-                      label: 'Input Laporan',
-                      onTap: onInputLaporan ?? () {},
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _InnerStadiumButton(
-                      label: 'Laporan Saya',
-                      onTap: onLaporanSaya ?? () {},
-                    ),
-                  ),
-                ],
+      padding: const EdgeInsets.fromLTRB(26, 4, 26, 16),
+      child: Container(
+        height: 54,
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x28000000),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: _PillBtn(
+                label: 'Input Laporan',
+                color: AppColors.teal,
+                onTap: onInputLaporan ?? () {},
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          // Logout Button Container
-          Container(
-            width: 58,
-            height: 60,
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.borderGray, width: 2),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x26000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(24),
-                onTap: onLogout ?? () {},
-                child: const Center(
-                  child: Icon(
-                    Icons.logout_rounded,
-                    color: AppColors.logoutRed,
-                    size: 28,
-                  ),
-                ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _PillBtn(
+                label: 'Laporan Saya',
+                color: AppColors.confirmLime,
+                onTap: onLaporanSaya ?? () {},
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _InnerStadiumButton extends StatelessWidget {
+class _PillBtn extends StatelessWidget {
   final String label;
+  final Color color;
   final VoidCallback onTap;
 
-  const _InnerStadiumButton({
+  const _PillBtn({
     required this.label,
+    required this.color,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.innerBorderGray, width: 1.5),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(24),
-          onTap: onTap,
-          child: Center(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-                color: AppColors.black,
-                letterSpacing: -0.2,
-              ),
+        onTap: onTap,
+        child: Center(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              color: AppColors.black,
             ),
           ),
         ),

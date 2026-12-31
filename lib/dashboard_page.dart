@@ -1,6 +1,9 @@
+/// Pengarah (router) dashboard utama berdasarkan role pengguna.
+/// Mengarahkan ke SuperAdmin, Kepala RS, Kepala Divisi, atau Staff.
+
 import 'package:flutter/material.dart';
 
-import 'admin_data_pengguna_page.dart';
+import 'super_admin_dashboard_page.dart';
 import 'kepala_divisi_dashboard_page.dart';
 import 'kepala_rs_dashboard_page.dart';
 import 'models/user_profile.dart';
@@ -12,7 +15,7 @@ class DashboardPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (profile.isSuperAdmin) return const AdminDataPenggunaPage();
+    if (profile.isSuperAdmin) return const SuperAdminDashboardPage();
     if (profile.role == 'kepala_rs') {
       return KepalaRsDashboardPage(profile: profile);
     }
