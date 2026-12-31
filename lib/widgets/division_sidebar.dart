@@ -1,3 +1,5 @@
+/// Komponen sidebar kiri untuk memilih divisi (tampil di bawah header halaman).
+
 import 'package:flutter/material.dart';
 
 const kHospitalDivisions = [
@@ -30,6 +32,7 @@ class DivisionSidebar extends StatelessWidget {
     child: SizedBox(
       width: 228,
       child: SafeArea(
+        top: false,
         bottom: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(19, 12, 25, 0),

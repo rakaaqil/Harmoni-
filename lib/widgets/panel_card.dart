@@ -1,3 +1,5 @@
+/// Kartu dasar putih dengan sudut membulat dan bayangan lembut.
+
 import 'package:flutter/material.dart';
 
 class PanelCard extends StatelessWidget {

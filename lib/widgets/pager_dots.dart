@@ -1,3 +1,5 @@
+/// Indikator titik halaman (pagination dots) untuk tabel dan carousel chart.
+
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';

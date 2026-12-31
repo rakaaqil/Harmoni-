@@ -1,3 +1,5 @@
+/// Overlay popup profil pada Dashboard (Ganti Password & tombol Keluar).
+
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
@@ -26,8 +28,6 @@ class ProfileMenuOverlay extends StatelessWidget {
             onTap: onClose,
           ),
         ),
-        // Harus benar-benar "positioned" (punya edge) agar Stack ini tidak
-        // menyusut ke ukuran menu; posisi visual ditentukan oleh follower.
         Positioned(
           top: 0,
           left: 0,
@@ -35,38 +35,98 @@ class ProfileMenuOverlay extends StatelessWidget {
             link: profileLink,
             targetAnchor: Alignment.bottomRight,
             followerAnchor: Alignment.topRight,
-            offset: const Offset(0, 4),
+            offset: const Offset(0, 6),
             showWhenUnlinked: false,
-            child: Container(
-              width: 168,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x40000000),
-                    blurRadius: 14,
-                    offset: Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  profileAction(
-                    key: const ValueKey('profile-menu-change-password'),
-                    label: 'Ganti Password',
-                    onTap: onChangePassword,
-                  ),
-                  const SizedBox(height: 8),
-                  profileAction(
-                    key: const ValueKey('profile-menu-logout'),
-                    label: 'KELUAR',
-                    labelColor: AppColors.logoutRed,
-                    onTap: onLogout,
-                  ),
-                ],
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                width: 178,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x38000000),
+                      blurRadius: 14,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Ganti Password pill
+                    InkWell(
+                      key: const ValueKey('profile-menu-change-password'),
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: onChangePassword,
+                      child: Container(
+                        width: double.infinity,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD6D6D6),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: const Text(
+                          'Ganti Password',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.black,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    // Split Keluar pill (icon | Keluar)
+                    InkWell(
+                      key: const ValueKey('profile-menu-logout'),
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: onLogout,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Container(
+                          width: double.infinity,
+                          height: 36,
+                          color: const Color(0xFFD6D6D6),
+                          child: Row(
+                            children: [
+                              const SizedBox(
+                                width: 42,
+                                child: Center(
+                                  child: Icon(
+                                    Icons.logout_rounded,
+                                    size: 18,
+                                    color: AppColors.logoutRed,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                width: 2,
+                                height: double.infinity,
+                                color: AppColors.white,
+                              ),
+                              const Expanded(
+                                child: Center(
+                                  child: Text(
+                                    'Keluar',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.logoutRed,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -74,39 +134,4 @@ class ProfileMenuOverlay extends StatelessWidget {
       ],
     );
   }
-
-  static Widget profileAction({
-    required Key key,
-    required String label,
-    required VoidCallback onTap,
-    Color labelColor = AppColors.black,
-  }) => GestureDetector(
-    key: key,
-    onTap: onTap,
-    child: Container(
-      width: double.infinity,
-      height: 40,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.rowGray,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5E5E5)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x22000000),
-            blurRadius: 3,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
-          color: labelColor,
-        ),
-      ),
-    ),
-  );
 }
